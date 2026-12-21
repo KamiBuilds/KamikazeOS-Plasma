@@ -23,7 +23,7 @@ bash install.sh --install
 ~/.local/bin/kami try
 ```
 
-Open the top-right arrow and choose the picture icon → Browse carousel. If you already have a top panel, the bars may overlap. Run `~/.local/bin/kami disable` to stop the trial. Use `~/.local/bin/kami enable` to start the bar on Plasma login.
+Run `~/.local/bin/kami walls` for the carousel. If you already have a top panel, the bars may overlap. Run `~/.local/bin/kami disable` to stop the trial. Use `~/.local/bin/kami enable` to start the bar on Plasma login.
 
 ## Super shortcuts
 
@@ -43,8 +43,8 @@ KWin controls fullscreen and transitions. Use F11 in Firefox. Run `~/.local/bin/
 
 | Component | What it does |
 |---|---|
-| Quickshell | Five workspace buttons and one dropdown for media, sound, Wi-Fi, Bluetooth, system meters, homelab, Proxmox, wallpapers and settings |
-| Kitty + Zsh | Separate 72% opacity profile with DepartureMono Nerd Font Mono. Run `kamifetch` for Arcanine at 85 columns or wider, or `kamistats` for meters |
+| Quickshell | Five workspace buttons and one dropdown for media, sound, Wi-Fi, Bluetooth, system meters, homelab, Proxmox and settings |
+| Kitty + Zsh | Separate 72% opacity profile with DepartureMono Nerd Font Mono. Run `kamifetch` for pixel Arcanine, or `kamistats` for meters |
 | Fastfetch, btop and duf | CPU, memory, uptime, root disk and mounted filesystem usage |
 | Playerctl and PulseAudio utilities | Playback and volume controls for compatible players and audio devices |
 | NetworkManager and OpenSSH integration | Saved VPN profiles, optional Cisco client and guest SSH sessions |
@@ -74,6 +74,14 @@ Start Spotify Desktop and open **Dashboard → Media**. Click the cassette, past
 4. Type a song or artist in the cassette and press Enter. Choose one of up to five results. Search terms go to Spotify on submission.
 
 Both desktops share the local connection. [PKCE](https://developer.spotify.com/documentation/web-api/tutorials/code-pkce-flow) uses no client secret. Tokens are stored in plaintext in an owner-only file at `~/.config/kamikaze-spotify/session.json`. Keep it private. Run `python3 ~/.config/kamikaze-plasma/bin/spotify.py disconnect` to remove it and revoke the app in Spotify account settings. Uninstalling a desktop leaves the connection intact.
+
+## Desktop and homelab update
+
+From the repository folder run `bash update-desktop.sh` after pulling changes on an existing installation. This backs up affected files, replaces the managed shell components, helpers and private Zsh profile, and removes the retired service from your local list. Log out and back in afterwards. The clock stays editable. The note overlay and extra wallpaper panel are gone.
+
+Open **Homelab → Edit servers**. Enter each full HTTP or HTTPS address, enable its checkbox and save. Use trusted LAN or VPN addresses without credentials. Checks run on opening Homelab, every 30 seconds while visible and on Refresh. Up means 2xx. Redirects and login challenges get their own labels. Down indicates 5xx or connection failure from this laptop. TLS and other client errors are shown separately. Requests use HEAD with GET fallback for 405 and 501, without following redirects. No private addresses ship in the repository.
+
+For the Fastfetch sprite use [pokemon-colorscripts](https://gitlab.com/phoneybadger/pokemon-colorscripts) on PATH. If missing, run `bash arcanine.sh` after install. The updater does this automatically. It fetches the artwork from GitLab once, without executing upstream scripts. If unavailable, Fastfetch shows text until the sprite is installed.
 
 ## Wallpapers
 
