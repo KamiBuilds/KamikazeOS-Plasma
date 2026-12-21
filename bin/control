@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -eu
+base="${XDG_CONFIG_HOME:-$HOME/.config}/kamikaze-plasma"
+case "${1:-}" in
+ terminal|fetch|storage|gpu|monitor) exec "$base/bin/kami-kitty" "$1" ;;
+ dashboard) exec quickshell -p "$base/shell/shell.qml" ipc call dashboard toggle ;;
+ walls) quickshell -p "$base/shell/shell.qml" ipc call dashboard walls || exec python3 "$base/bin/gallery.py" ;;
+ studio) exec python3 "$base/bin/gallery.py" ;;
+ launcher) exec krunner ;;
+ files) exec python3 "$base/bin/find-files.py" ;;
+ study) exec "$base/bin/study" ;;
+ screenshot) sleep .35; exec spectacle -r ;;
+ screen) exec spectacle -f ;;
+ lock) exec gdbus call --session --dest org.freedesktop.ScreenSaver --object-path /ScreenSaver --method org.freedesktop.ScreenSaver.Lock ;;
+ wallpaper-source) exec python3 "$base/bin/wallpaper-import.py" open "${2:-}" ;;
+ workspace) exec python3 "$base/bin/plasma.py" switch "$2" ;;
+ settings) exec systemsettings ;;
+ *) exit 1 ;;
+esac

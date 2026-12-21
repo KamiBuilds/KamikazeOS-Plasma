@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+set -euo pipefail
+base="${XDG_CONFIG_HOME:-$HOME/.config}/kamikaze-plasma"
+state="${XDG_STATE_HOME:-$HOME/.local/state}/kamikaze-plasma"
+auto="${XDG_CONFIG_HOME:-$HOME/.config}/autostart/kamikaze-plasma.desktop"
+main="$base/shell/shell.qml"
+umask 077
+mkdir -p "$state"
+is_kde(){ [[ ":${XDG_CURRENT_DESKTOP:-}:" == *:KDE:* && -n "${WAYLAND_DISPLAY:-}" && -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; }
+running(){
+  [[ -f "$state/pid" ]] && read -r pid <"$state/pid" && [[ "$pid" =~ ^[0-9]+$ && -r /proc/$pid/cmdline ]] && grep -zFxq -- "$main" "/proc/$pid/cmdline" 2>/dev/null
+}
+stop(){
+  if running; then
+    kill -TERM "$pid"
+    for _ in {1..40}; do running || break; sleep .1; done
+    if running;then echo "Shell still running. Retry after logout.";exit 1;fi
+  fi
+  rm -f "$state/pid"
+}
+start(){
+  if running;then echo "Plasma bar already running.";return;fi
+  command -v quickshell >/dev/null
+  nohup quickshell -p "$main" </dev/null >"$state/shell.log" 2>&1 &
+  echo "$!" >"$state/pid"
+  sleep 1
+  if ! running;then tail -30 "$state/shell.log" >&2;exit 1;fi
+}
+forget(){
+  if [[ -e "$auto" ]];then
+    grep -qx 'X-Kami-Owner=Plasma2' "$auto" || { echo "Unmanaged autostart entry.";exit 1; }
+    rm -- "$auto"
+  fi
+}
+case "${1:-status}" in
+ status) if running;then echo "Plasma bar running";else echo "Plasma bar stopped";fi;exit ;;
+ autostart) is_kde || exit 0; if running;then exit 0;fi;echo "$$" >"$state/pid";exec quickshell -p "$main" >"$state/shell.log" 2>&1 ;;
+ disable) stop;forget;exit ;;
+ *) is_kde || { echo "Run inside KDE Plasma Wayland."; exit 1; } ;;
+esac
+case "$1" in
+ doctor) python3 "$base/bin/plasma.py" doctor ;;
+ try) start ;;
+ enable)
+   start
+   mkdir -p "$(dirname "$auto")"
+   if [[ -e "$auto" || -L "$auto" ]];then grep -qx 'X-Kami-Owner=Plasma2' "$auto" || exit 1
+   else
+     (set -C; printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=KamikazeOS Plasma' 'OnlyShowIn=KDE;' 'X-Kami-Owner=Plasma2' "Exec=\"$base/bin/kami\" autostart" >"$auto")
+   fi ;;
+ restore) stop;forget;python3 "$base/bin/plasma.py" restore ;;
+ five|match-lock) exec python3 "$base/bin/plasma.py" "$@" ;;
+ dashboard|walls) start;exec "$base/bin/control" "$1" ;;
+ terminal|study|studio|monitor|files|fetch|screenshot|storage) exec "$base/bin/control" "$1" ;;
+ *) echo "kami try | enable | disable | restore | status | five | match-lock on/off | walls | dashboard | terminal | files | study";exit 2 ;;
+esac

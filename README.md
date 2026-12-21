@@ -1,1 +1,100 @@
-# KamikazeOS-Plasma
+# KamikazeOS / Plasma
+
+**Fedora 45 · Wayland · plasma** &nbsp; / &nbsp; [Other edition](https://github.com/KamiBuilds/KamikazeOS-Hyperland) &nbsp; / &nbsp; [Proxmox, SSH & VPN](docs/CONNECTIONS.md) &nbsp; / &nbsp; [Wallpaper sources](#wallpapers)
+
+Keep Plasma, KWin and your existing panel. Try a Quickshell bar above them for one session before enabling autostart.
+
+![KamikazeOS top bar and dropdown](docs/preview.jpg)
+
+*Interface preview with simulated data. The installer leaves your current display manager in place.*
+
+## Start here
+
+Use a normal user account in Plasma Wayland. Review the installer and DNF transaction before accepting. Keep this checkout for rollback.
+
+Plasma 6 supplies KRunner, Dolphin and the KDE configuration tools. Run the doctor before starting the trial.
+
+```bash
+git clone --branch plasma https://github.com/KamiBuilds/KamikazeOS-Plasma.git
+cd KamikazeOS-Plasma
+bash install.sh --install
+~/.local/bin/kami doctor
+# Continue only if the checks pass
+~/.local/bin/kami try
+```
+
+Open the top-right arrow and choose the picture icon → Browse carousel. If you already have a top panel, the bars may overlap. Run `~/.local/bin/kami disable` to stop the trial. Use `~/.local/bin/kami enable` to start the bar on Plasma login.
+
+## Super shortcuts
+
+**Super** is the Windows key, called **Meta** in KDE. These are suggested bindings. Assign the installed apps under **System Settings → Keyboard → Shortcuts**. Existing shortcuts stay untouched. Check for conflicts with Overview and Peek at Desktop.
+
+| Suggested keys | Application | Action |
+|---|---|---|
+| Meta + Return | Kami Terminal | Open transparent Kitty |
+| Meta + Shift + D | Kami Dashboard | Toggle the panel |
+| Meta + Shift + W | Kami Walls | Browse wallpapers |
+| Meta + Shift + F | Kami Files | Search your home directory |
+| Meta + Shift + T | Kami Study | Open Packet Tracer and Firefox on desktop 5 |
+
+KWin controls fullscreen and transitions. Use F11 in Firefox. Run `~/.local/bin/kami five` to create missing desktops up to five. Clicking a missing workspace also creates it. Use `~/.local/bin/kami screenshot` for Spectacle region capture. Lock wallpaper sync is opt-in with `~/.local/bin/kami match-lock on` and uses KDE’s Image lock plugin. Switch it off with `~/.local/bin/kami match-lock off`.
+
+## What gets installed
+
+| Component | What it does |
+|---|---|
+| Quickshell | Five workspace buttons and one dropdown for media, sound, Wi-Fi, Bluetooth, system meters, homelab, Proxmox, wallpapers and settings |
+| Kitty + Zsh | Separate 72% opacity profile with DepartureMono Nerd Font Mono. Run `kamifetch` for Arcanine at 85 columns or wider, or `kamistats` for meters |
+| Fastfetch, btop and duf | CPU, memory, uptime, root disk and mounted filesystem usage |
+| Playerctl and PulseAudio utilities | Playback and volume controls for compatible players and audio devices |
+| NetworkManager and OpenSSH integration | Saved VPN profiles, optional Cisco client and guest SSH sessions |
+
+Kitty uses **Ctrl + Shift + ↓ / ↑** for transparency. **Ctrl + Shift + Backspace** restores the preset and **Ctrl + Shift + 0** makes it opaque.
+
+<details>
+<summary>Exact packages requested by install.sh</summary>
+
+```text
+quickshell kitty zsh fastfetch python3-dbus python3-tkinter python3-pillow python3-pyqt6 playerctl pulseaudio-utils bluez nm-connection-editor btop duf openssh-clients spectacle iproute
+```
+
+</details>
+
+Use `bash install.sh --configs-only` if dependencies are already present. Install Firefox, Packet Tracer, Spotify and Cisco Secure Client separately for those integrations. GPU drivers stay unchanged. [Connect your lab](docs/CONNECTIONS.md) for verified HTTPS monitoring and optional per-guest power controls.
+
+## Wallpapers
+
+Both editions scan **~/Wallpapers** and an existing readable **/Wallpapers**. Drop JPG, PNG or WebP files directly into the folder and reopen the carousel. Keep your originals there when upgrading. Each edition has its own selected wallpaper and palette. Midnight is the fallback.
+
+| Original preset and source | Accent | File | Availability |
+|---|---|---|---|
+| [Kafka · Neon Rain](https://4kwallpapers.com/anime/kafka-honkai-star-19495.html) | `#e6a3d8` | `kafka.jpg` | Download and import |
+| [Makima · Porcelain](https://www.pixiewall.com/wallpaper/chainsaw-man-makima-gesture-finger-gun-pointing-7819) | `#a0243d` | `makima.jpg` | Download and import |
+| [2B · Lunar Eclipse](https://hdqwalls.com/wallpaper/3840x2160/2b-nier-automata-2026) | `#c7d2e7` | `2b.jpg` | Included · 3840 × 2160 |
+| [Melancholia · Rain](https://backiee.com/wallpaper/anime/269208) | `#a1bccd` | `melancholia.jpg` | Included · 1920 × 1080 |
+| [Yoru · Crimson War](https://www.pixiewall.com/wallpaper/yoru-chainsaw-man-war-devil-4k-15597) | `#fc6676` | `yoru.jpg` | Download and import |
+
+To complete the three linked presets, save the originals under the filenames above and run these commands after installation. Reopen the carousel and select the preset. The importer keeps the source file intact.
+
+```bash
+for id in kafka makima yoru; do
+  python3 ~/.config/kamikaze-plasma/bin/wallpaper-import.py import "$id" "$HOME/Downloads/$id.jpg"
+done
+```
+
+See [source links](config/wallpapers/sources.json), [palettes](config/themes.json) and the [font license](config/kitty/fonts/LICENSE). Artwork belongs to its respective creators.
+
+## Restore from Plasma
+
+Save work and reconnect your displays. Run `~/.local/bin/kami restore` to revert managed wallpaper, lock and virtual desktop changes. KWin may move windows. Run `bash install.sh --uninstall` to restore and archive the profile under `~/.local/state/kamikaze-plasma`. Remove any keyboard bindings you added manually.
+
+Both removal paths retain packages, personal images and shared connection settings. Revoke unused Proxmox tokens on the server.
+
+## Development
+
+Edit [the shell](config/shell/shell.qml), [the terminal](config/kitty/kitty.conf) or [the helpers](bin/). The following tests use simulated services and isolated installs. Check actual hardware, compositor effects and live VPN or Proxmox connections on your own system.
+
+```bash
+python3 -B -m unittest discover -s tests
+bash tests/install.sh
+```
