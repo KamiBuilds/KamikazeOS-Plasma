@@ -1,11 +1,13 @@
-"""Spotify catalog search via PKCE and local desktop playback via MPRIS."""
+"""Spotify catalog search via PKCE and playback via MPRIS or Spotify Connect."""
 import base64
 import hashlib
+import fcntl
 import json
 import os
 from pathlib import Path
 import re
 import secrets
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -18,11 +20,18 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 ROOT = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home()/".config")/"kamikaze-spotify"
 CACHE = ROOT/"session.json"
 REDIRECT = "http://127.0.0.1:8765/callback"
+SCOPES = "user-read-playback-state user-modify-playback-state"
 ACCOUNT = "https://accounts.spotify.com"
 SETUP = "Connect Spotify once with the README setup command, or paste a Spotify track link."
 TRACK = re.compile(r"(?:spotify:track:|https://open\.spotify\.com/(?:intl-[a-zA-Z-]+/)?track/)([a-zA-Z0-9]{22})/?(?:[?#].*)?")
 
 class Notice(Exception):
+    pass
+
+class Denied(Notice):
+    pass
+
+class Expired(Notice):
     pass
 
 def fetch(endpoint, form=None, token=None):
@@ -33,13 +42,20 @@ def fetch(endpoint, form=None, token=None):
         with urllib.request.urlopen(request, timeout=9) as response:
             return json.load(response)
     except urllib.error.HTTPError as error:
+        if error.code==400 and form and form.get("grant_type")=="refresh_token":
+            try:
+                expired=json.loads(error.read(4096)).get("error")=="invalid_grant"
+            except (ValueError,AttributeError):
+                expired=False
+            if expired:
+                raise Expired("Spotify authorization expired or revoked. Run spotify.py connect.") from None
         raise Notice({400: "Check the app settings and reconnect Spotify.",
                       401: SETUP, 403: "Spotify denied access. Check app and account permissions.",
                       429: "Spotify rate limit. Try again later."}.get(error.code, "Spotify service unavailable.")) from None
 
-def exchange(client, form, previous=None):
+def exchange(client, form, previous=None, scopes=""):
     response = fetch(ACCOUNT+"/api/token", dict(form, client_id=client))
-    session = dict(client=client, access=response["access_token"],
+    session = dict(client=client, scope=response.get("scope",scopes), access=response["access_token"],
                    refresh=response.get("refresh_token") or previous,
                    expires=time.time()+int(response["expires_in"])-60)
     if not session["refresh"]:
@@ -53,11 +69,14 @@ def exchange(client, form, previous=None):
 def access():
     if not CACHE.is_file():
         raise Notice(SETUP)
-    session = json.loads(CACHE.read_text())
-    if session["expires"] > time.time():
-        return session["access"]
-    return exchange(session["client"], dict(grant_type="refresh_token",
-                    refresh_token=session["refresh"]), session["refresh"])
+    # Both desktops can refresh the same session. Re-read after acquiring the lock.
+    with (ROOT/".refresh.lock").open("a") as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX)
+        session = json.loads(CACHE.read_text())
+        if session["expires"] > time.time():
+            return session["access"]
+        return exchange(session["client"], dict(grant_type="refresh_token",
+                        refresh_token=session["refresh"]), session["refresh"],session.get("scope",""))
 
 def connect(client):
     if not re.fullmatch("[a-zA-Z0-9]{16,64}", client):
@@ -65,6 +84,7 @@ def connect(client):
     state, verifier = secrets.token_urlsafe(24), secrets.token_urlsafe(64)
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
     link = ACCOUNT+"/authorize?"+url.urlencode(dict(client_id=client, response_type="code",
+            scope=SCOPES,
             redirect_uri=REDIRECT, state=state, code_challenge_method="S256", code_challenge=challenge))
     result = {}
     class Callback(BaseHTTPRequestHandler):
@@ -91,7 +111,7 @@ def connect(client):
     if not result.get("code"):
         raise Notice("Login cancelled or timed out.")
     exchange(client,dict(grant_type="authorization_code",code=result["code"],
-                        code_verifier=verifier,redirect_uri=REDIRECT))
+                        code_verifier=verifier,redirect_uri=REDIRECT),scopes=SCOPES)
     return {"message":"Spotify connected for both editions."}
 
 def search(query):
@@ -112,15 +132,60 @@ def search(query):
                              artist=", ".join(a["name"] for a in item["artists"])))
     return {"tracks":rows,"message":"" if rows else "No tracks found. Try the artist and title."}
 
-def play(track):
+def player_api(path, body=None):
+    req = urllib.request.Request("https://api.spotify.com/v1/me/player/"+path,
+            headers={"Authorization":"Bearer "+access(), "Content-Type":"application/json"},
+            method="GET" if body is None else "PUT",
+            data=None if body is None else json.dumps(body).encode())
+    try:
+        with urllib.request.urlopen(req,timeout=9) as response:
+            return json.load(response) if body is None else {}
+    except urllib.error.HTTPError as error:
+        if error.code==403:
+            raise Denied("Check Premium. For missing access use spotify.py authorize-devices once.") from None
+        raise Notice({401: SETUP,
+                      404:"Device unavailable. Refresh Connect and choose again.",
+                      429:"Spotify rate limit. Try again later."}.get(error.code,"Spotify Connect unavailable.")) from None
+
+def devices():
+    rows = [dict(id=d["id"],name=d.get("name") or "Spotify")
+            for d in player_api("devices").get("devices",[])
+            if d.get("id") and not d.get("is_restricted") and not d.get("is_private_session")]
+    return {"devices":rows,"message":"" if rows else "No available devices. Wake your Spotify device and retry."}
+
+def launch():
+    if shutil.which("spotify"):
+        cmd=["spotify"]
+    elif shutil.which("flatpak") and not subprocess.run(
+            ["flatpak","info","com.spotify.Client"],capture_output=True,timeout=4).returncode:
+        cmd=["flatpak","run","com.spotify.Client"]
+    else:
+        raise Notice("No local Spotify installation. Choose Connect to play on another device.")
+    subprocess.Popen(cmd,start_new_session=True,stdin=subprocess.DEVNULL,
+                     stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+
+def play(track,device=None):
     if not re.fullmatch("[a-zA-Z0-9]{22}",track):
         raise Notice("Invalid track.")
+    if device is not None:
+        if not device.strip() or len(device)>256:
+            raise Notice("Choose a Spotify device.")
+        player_api("play?"+url.urlencode(dict(device_id=device)),{"uris":["spotify:track:"+track]})
+        return {"remote":True}
     def run(*args):
         return subprocess.run(["playerctl",*args],capture_output=True,text=True,timeout=4)
-    name = next((p for p in run("-l").stdout.splitlines()
-                 if p.lower().split(".")[0]=="spotify"),None)
+    def player():
+        return next((p for p in run("-l").stdout.splitlines()
+                     if p.lower().split(".")[0]=="spotify"),None)
+    name=player()
     if not name:
-        raise Notice("Open the Spotify desktop app, then click the track again.")
+        launch()
+        deadline=time.monotonic()+15
+        while not name and time.monotonic()<deadline:
+            time.sleep(.4)
+            name=player()
+        if not name:
+            raise Notice("Spotify did not become ready. Check sign-in and retry.")
     if run("--player",name,"open","spotify:track:"+track).returncode:
         raise Notice("Spotify declined this track. Check the desktop app.")
     return {"sent":True}
@@ -129,11 +194,30 @@ def main(args):
     if args==["disconnect"]:
         CACHE.unlink(missing_ok=True)
         return {"message":"Local Spotify credentials removed."}
-    if args==["connect"]:
+    if args in (["connect"],["authorize-devices"],["status"]):
+        if CACHE.is_file():
+            saved=json.loads(CACHE.read_text())
+            try:
+                access()
+            except Expired:
+                if args==["status"]: raise
+                return connect(saved["client"])
+            if args==["authorize-devices"] and not set(SCOPES.split()).issubset(saved.get("scope","").split()):
+                # Older versions did not record scopes. Check first to avoid unnecessary consent.
+                try:
+                    devices()
+                except Denied:
+                    return connect(saved["client"])
+            return {"message":"Spotify session saved for both desktops."}
+        if args==["status"]: raise Notice(SETUP)
         return connect(input("Spotify Client ID: ").strip())
+    if args in (["devices"],["devices",""]):
+        return devices()
+    if len(args)==3 and args[0]=="play":
+        return play(args[1],args[2])
     if len(args)==2 and args[0] in ("search","play"):
         return (search if args[0]=="search" else play)(args[1])
-    raise Notice("Use connect, disconnect, search QUERY or play ID.")
+    raise Notice("Use connect, disconnect, search QUERY, devices or play ID [DEVICE].")
 
 if __name__=="__main__":
     try:

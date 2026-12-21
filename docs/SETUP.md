@@ -11,7 +11,7 @@ playerctl -l
 playerctl --player=spotify metadata --format '{{artist}} — {{title}}'
 ```
 
-Look for a player beginning with spotify. In the music tab click the cassette, paste a full open.spotify.com/track link and choose Play linked track. Web API setup is only needed to search by title and artist.
+Look for a player beginning with spotify. In the music tab click the cassette, paste a full open.spotify.com/track link and choose Play linked track. Web API setup enables catalog search and Spotify Connect.
 
 ### Enable search
 
@@ -29,13 +29,13 @@ http://127.0.0.1:8765/callback
 python3 ~/.config/kamikaze-plasma/bin/spotify.py connect
 ```
 
-5. Check the terminal for “Spotify connected for both editions.” Verify search.
+5. The saved grant covers both editions. Do not reconnect on each login. Check without a browser using `python3 ~/.config/kamikaze-plasma/bin/spotify.py status`. If an older grant is missing device access, use `python3 ~/.config/kamikaze-plasma/bin/spotify.py authorize-devices` once. Verify search.
 
 ```bash
 python3 ~/.config/kamikaze-plasma/bin/spotify.py search "Daft Punk One More Time"
 ```
 
-Open Music → cassette, type the artist and song, press Enter, then choose a track. Playback goes to Spotify Desktop through playerctl. If the callback is rejected, check the exact URI, including 127.0.0.1, the port and absence of a trailing slash. If the account cannot create an app, direct track links still work.
+Open Music → cassette, type the artist and song, press Enter, then choose a track. Laptop starts Spotify if needed. To play on another Premium device use Connect before clicking the track. If the callback is rejected, check the exact URI, including 127.0.0.1, the port and absence of a trailing slash. If the account cannot create an app, direct track links still work.
 
 To remove the local session run `python3 ~/.config/kamikaze-plasma/bin/spotify.py disconnect` and revoke the app in your Spotify account.
 
@@ -113,7 +113,7 @@ python3 ~/.config/kamikaze-plasma/bin/pve.py setup
 | Token secret | The one-time value only |
 | CA | Select the trusted PEM above or leave blank for system trust |
 
-Click **Test and save**. Verify the read path without sending a power action.
+Click **Test and save** once. The shared owner-only file survives updates. When you revisit setup the secret field stays empty. Leave it blank to keep the existing token for unchanged URL, ID and CA. Verify the read path without sending a power action.
 
 ```bash
 python3 ~/.config/kamikaze-plasma/bin/pve.py

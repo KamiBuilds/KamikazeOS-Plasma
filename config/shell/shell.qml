@@ -350,8 +350,8 @@ Scope {
                             onVisibleChanged:if (!visible) searching=false
                             onRequest:(operation,value)=>{
                                 if (spotifyJob.running) return
-                                notice=operation==="play"?"Sending to Spotify…":"Searching Spotify…"
-                                spotifyJob.command=["python3",root.base+"/bin/spotify.py",operation,value]
+                                notice=operation==="play"?"Sending to Spotify…":operation==="devices"?"Finding devices…":"Searching Spotify…"
+                                spotifyJob.command=["python3",root.base+"/bin/spotify.py",operation,value].concat(operation==="play" && musicCard.deviceId ? [musicCard.deviceId] : [])
                                 spotifyJob.running=true
                             }
                             visible:root.tab===5; Layout.fillWidth:true; media:root.desktop.media; onCommand:args=>root.control(args) }

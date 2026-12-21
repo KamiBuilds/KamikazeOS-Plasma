@@ -30,6 +30,11 @@ stop(){
 start(){
   if running;then echo "Plasma bar already running.";return;fi
   command -v quickshell >/dev/null
+  # Plasma can start the autostart entry before its desktop D-Bus service is ready.
+  for attempt in {1..8}; do
+    if python3 "$base/bin/theme.py" restore > /dev/null 2>"$state/wallpaper.log";then break;fi
+    sleep .5
+  done
   nohup quickshell -p "$main" </dev/null >"$state/shell.log" 2>&1 &
   echo "$!" >"$state/pid"
   sleep 1
