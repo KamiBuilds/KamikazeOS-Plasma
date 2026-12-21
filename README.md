@@ -66,7 +66,7 @@ Kitty uses **Ctrl + Shift + ↓ / ↑** for transparency. **Ctrl + Shift + Backs
 <summary>Exact packages requested by install.sh</summary>
 
 ```text
-quickshell kitty zsh fastfetch python3-dbus python3-tkinter python3-pillow python3-pyqt6 playerctl pulseaudio-utils bluez nm-connection-editor btop duf openssh-clients spectacle wl-clipboard iproute
+quickshell kitty zsh fastfetch python3-dbus python3-tkinter python3-pillow python3-pyqt6 playerctl pulseaudio-utils bluez python3-gobject-base nm-connection-editor btop duf openssh-clients spectacle wl-clipboard iproute
 ```
 
 </details>
@@ -85,6 +85,20 @@ Start Spotify Desktop and open **Dashboard → Media**. Click the cassette, past
 4. Type a song or artist in the cassette and press Enter. Choose one of up to five results. Search terms go to Spotify on submission.
 
 Both desktops share the local connection. [PKCE](https://developer.spotify.com/documentation/web-api/tutorials/code-pkce-flow) uses no client secret. Tokens are stored in plaintext in an owner-only file at `~/.config/kamikaze-spotify/session.json`. Keep it private. Run `python3 ~/.config/kamikaze-plasma/bin/spotify.py disconnect` to remove it and revoke the app in Spotify account settings. Uninstalling a desktop leaves the connection intact.
+
+## Files and Packet Tracer
+
+Files opens the themed search. Enter or double-click reveals the result in Dolphin. **Open file** uses your default application, except for Packet Tracer labs (.pkt, .pka, .pkz) which use the Cisco launcher. Your desktop MIME settings stay unchanged.
+
+Study uses the same launcher and opens Firefox on desktop 5. Check detection with `~/.config/kamikaze-plasma/bin/packettracer --check`. The resolver checks PATH, common /opt locations and local installs. To override it, put one absolute executable path without quotes in `~/.config/kamikaze-plasma/packettracer.path`. Cisco Packet Tracer must already be installed.
+
+[Connect Spotify and Proxmox step by step](docs/SETUP.md)
+
+## Bluetooth devices
+
+Open the Bluetooth tab, turn Bluetooth on and expand **Devices**. Discovery runs for 15 seconds. Choose **Pair** on a nearby device or **Connect** on a saved one. Compare codes on both devices before confirming. For a keyboard, type the displayed code on the keyboard itself and press Enter. Battery level appears when BlueZ reports it. Use **Disconnect** to keep a pairing, or **× → Forget** to remove it. Select the connected headphones under Audio outputs if needed.
+
+Use Up and Down to move between controls and Enter to activate them. Closing the drawer stops its Bluetooth helper, including any pending pairing. The helper uses the first powered adapter. On an existing Fedora installation, install `python3-gobject-base` if `/usr/bin/python3 -c 'from gi.repository import Gio'` fails.
 
 ## Keyboard and Capture
 

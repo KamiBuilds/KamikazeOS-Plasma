@@ -39,7 +39,7 @@ done
 if [[ "$1" == --install ]];then
   source /etc/os-release
   [[ "$ID" == fedora ]] || { echo "Use --configs-only outside Fedora.";exit 1; }
-  sudo dnf install quickshell kitty zsh fastfetch python3-dbus python3-tkinter python3-pillow python3-pyqt6 playerctl pulseaudio-utils bluez nm-connection-editor btop duf openssh-clients spectacle wl-clipboard iproute
+  sudo dnf install quickshell kitty zsh fastfetch python3-dbus python3-tkinter python3-pillow python3-pyqt6 playerctl pulseaudio-utils bluez python3-gobject-base nm-connection-editor btop duf openssh-clients spectacle wl-clipboard iproute
 fi
 check
 mkdir -p "$cfg" "$apps" "$(dirname "$link")" "$state" "$HOME/Wallpapers"
@@ -56,7 +56,7 @@ cleanup(){
 trap cleanup EXIT
 cp -a "$src/config" "$tmp/config"
 cp -a "$src/bin" "$tmp/config/bin"
-chmod +x "$tmp/config/bin/"{kami,kami-kitty,study,control}
+chmod +x "$tmp/config/bin/"{kami,kami-kitty,study,packettracer,control}
 touch "$tmp/config/.kami-plasma2"
 mv -T "$tmp/config" "$base"
 ln -s "$base/bin/kami" "$link";placed+=("$link")
