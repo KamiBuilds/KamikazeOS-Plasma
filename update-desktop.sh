@@ -7,9 +7,9 @@ state="${XDG_STATE_HOME:-$HOME/.local/state}/kamikaze-plasma"
 mkdir -p "$state"
 backup=$(mktemp -d "$state/before-cleanup.XXXXXXXX")
 echo "Backup: $backup"
-for file in bin/{metrics,pve,power}.py kitty/.zshrc shell/{Desktop,SectionStrip,QuickControls,shell}.qml; do
+for file in bin/{metrics,pve,power,fetch-layout,weather,feedback}.py kitty/.zshrc shell/{Desktop,SectionStrip,QuickControls,shell}.qml; do
     mkdir -p "$backup/$(dirname "$file")"
-    cp -a "$base/$file" "$backup/$file"
+    if [[ -e "$base/$file" ]]; then cp -a "$base/$file" "$backup/$file"; fi
     src=config/$file
     if [[ "$file" == bin/* ]]; then src=$file; fi
     install -m "$(stat -c %a "$src")" "$src" "$base/$file"
