@@ -10,6 +10,14 @@ is_kde(){ [[ ":${XDG_CURRENT_DESKTOP:-}:" == *:KDE:* && -n "${WAYLAND_DISPLAY:-}
 running(){
   [[ -f "$state/pid" ]] && read -r pid <"$state/pid" && [[ "$pid" =~ ^[0-9]+$ && -r /proc/$pid/cmdline ]] && grep -zFxq -- "$main" "/proc/$pid/cmdline" 2>/dev/null
 }
+panels(){
+  if [[ -f "$base/panel-visibility.json" ]]; then python3 "$base/bin/plasma.py" panels; fi
+}
+single(){
+  if [[ ! -f "$state/keep-panels" ]]; then
+    python3 "$base/bin/plasma.py" single || echo "Plasma panels unchanged or partially hidden. Use kami panels to restore." >&2
+  fi
+}
 stop(){
   if running; then
     kill -TERM "$pid"
@@ -17,6 +25,7 @@ stop(){
     if running;then echo "Shell still running. Retry after logout.";exit 1;fi
   fi
   rm -f "$state/pid"
+  panels
 }
 start(){
   if running;then echo "Plasma bar already running.";return;fi
@@ -25,6 +34,8 @@ start(){
   echo "$!" >"$state/pid"
   sleep 1
   if ! running;then tail -30 "$state/shell.log" >&2;exit 1;fi
+  single
+  nohup "$base/bin/kami" watch "$(cat "$state/pid")" </dev/null >>"$state/panel.log" 2>&1 &
 }
 forget(){
   if [[ -e "$auto" ]];then
@@ -34,11 +45,18 @@ forget(){
 }
 case "${1:-status}" in
  status) if running;then echo "Plasma bar running";else echo "Plasma bar stopped";fi;exit ;;
- autostart) is_kde || exit 0; if running;then exit 0;fi;echo "$$" >"$state/pid";exec quickshell -p "$main" >"$state/shell.log" 2>&1 ;;
+ autostart) is_kde || exit 0; if running;then exit 0;fi;start; wait "$!" || true ;;
+ watch)
+   while [[ -f "$state/pid" && "$(cat "$state/pid")" == "$2" ]] && running; do sleep 2; done
+   if [[ -f "$state/pid" && "$(cat "$state/pid")" == "$2" ]]; then panels; fi
+   ;;
  disable) stop;forget;exit ;;
  *) is_kde || { echo "Run inside KDE Plasma Wayland."; exit 1; } ;;
 esac
 case "$1" in
+ panels) touch "$state/keep-panels";panels ;;
+ single) rm -f "$state/keep-panels";start;single ;;
+ restart) stop;start ;;
  doctor) python3 "$base/bin/plasma.py" doctor ;;
  try) start ;;
  enable)
@@ -51,6 +69,6 @@ case "$1" in
  restore) stop;forget;python3 "$base/bin/plasma.py" restore ;;
  five|match-lock) exec python3 "$base/bin/plasma.py" "$@" ;;
  dashboard|walls) start;exec "$base/bin/control" "$1" ;;
- terminal|study|studio|monitor|files|fetch|screenshot|storage) exec "$base/bin/control" "$1" ;;
+ terminal|study|studio|monitor|files|fetch|screen|screenshot|storage) exec "$base/bin/control" "$1" ;;
  *) echo "kami try | enable | disable | restore | status | five | match-lock on/off | walls | dashboard | terminal | files | study";exit 2 ;;
 esac

@@ -23,7 +23,18 @@ bash install.sh --install
 ~/.local/bin/kami try
 ```
 
-Run `~/.local/bin/kami walls` for the carousel. If you already have a top panel, the bars may overlap. Run `~/.local/bin/kami disable` to stop the trial. Use `~/.local/bin/kami enable` to start the bar on Plasma login.
+Run `~/.local/bin/kami walls` for the carousel. Kami saves the visibility of horizontal Plasma panels and sets them to auto-hide. Move to the edge to reveal Plasma. Use `kami panels` to restore visibility, `kami single` to re-enable auto-hide or `kami restart` after updates. Run `~/.local/bin/kami disable` to stop the trial. Use `~/.local/bin/kami enable` to start the bar on Plasma login.
+
+## Updating an existing install
+
+Run these commands from Plasma Wayland. The editor uses wl-copy for image clipboard support.
+
+```bash
+cd ~/KamikazeOS-Plasma
+git pull --ff-only && bash update-desktop.sh
+sudo dnf install wl-clipboard
+~/.local/bin/kami restart
+```
 
 ## Super shortcuts
 
@@ -37,7 +48,7 @@ Run `~/.local/bin/kami walls` for the carousel. If you already have a top panel,
 | Meta + Shift + F | Kami Files | Search your home directory |
 | Meta + Shift + T | Kami Study | Open Packet Tracer and Firefox on desktop 5 |
 
-KWin controls fullscreen and transitions. Use F11 in Firefox. Run `~/.local/bin/kami five` to create missing desktops up to five. Clicking a missing workspace also creates it. Use `~/.local/bin/kami screenshot` for Spectacle region capture. Lock wallpaper sync is opt-in with `~/.local/bin/kami match-lock on` and uses KDE’s Image lock plugin. Switch it off with `~/.local/bin/kami match-lock off`.
+KWin controls fullscreen and transitions. Use F11 in Firefox. Run `~/.local/bin/kami five` to create missing desktops up to five. Clicking a missing workspace also creates it. Use `~/.local/bin/kami screenshot` for a region or `~/.local/bin/kami screen` for the whole desktop. Both use Spectacle in the background. Bind the latter to Print in KDE Shortcuts if you want to replace the native Print action. A bare Meta key may already belong to the Plasma launcher. Reassign Meta to Kami Dashboard in Shortcuts if available, or use Meta+Shift+D. Lock wallpaper sync is opt-in with `~/.local/bin/kami match-lock on` and uses KDE’s Image lock plugin. Switch it off with `~/.local/bin/kami match-lock off`.
 
 ## What gets installed
 
@@ -55,7 +66,7 @@ Kitty uses **Ctrl + Shift + ↓ / ↑** for transparency. **Ctrl + Shift + Backs
 <summary>Exact packages requested by install.sh</summary>
 
 ```text
-quickshell kitty zsh fastfetch python3-dbus python3-tkinter python3-pillow python3-pyqt6 playerctl pulseaudio-utils bluez nm-connection-editor btop duf openssh-clients spectacle iproute
+quickshell kitty zsh fastfetch python3-dbus python3-tkinter python3-pillow python3-pyqt6 playerctl pulseaudio-utils bluez nm-connection-editor btop duf openssh-clients spectacle wl-clipboard iproute
 ```
 
 </details>
@@ -74,6 +85,14 @@ Start Spotify Desktop and open **Dashboard → Media**. Click the cassette, past
 4. Type a song or artist in the cassette and press Enter. Choose one of up to five results. Search terms go to Spotify on submission.
 
 Both desktops share the local connection. [PKCE](https://developer.spotify.com/documentation/web-api/tutorials/code-pkce-flow) uses no client secret. Tokens are stored in plaintext in an owner-only file at `~/.config/kamikaze-spotify/session.json`. Keep it private. Run `python3 ~/.config/kamikaze-plasma/bin/spotify.py disconnect` to remove it and revoke the app in Spotify account settings. Uninstalling a desktop leaves the connection intact.
+
+## Keyboard and Capture
+
+Open the dashboard. Left and Right cycle through its tabs in visual order. Up and Down move the focus ring among available controls. Enter activates the focused control. On a slider, Left and Right adjust the value. Move off the slider to switch tabs. Escape closes the panel. The cassette search field keeps normal text editing.
+
+The cloud tab draws a weather scene from the current conditions with a night palette, moving clouds, rain, fog, snow and a cold indicator. Animation pauses while hidden.
+
+In Capture, choose Full screen, Region or Active window, set a delay of 0–30 seconds and choose New capture. Use Pen, Arrow, Box, Redact or Crop. Redact paints a solid rectangle. Save a flattened PNG with Ctrl+S or choose a new path with Ctrl+Shift+S. Ctrl+C copies the image, Ctrl+Enter does both and Ctrl+Shift+Z redoes the last edit.
 
 ## Desktop and homelab update
 

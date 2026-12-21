@@ -90,6 +90,40 @@ def restore():
             if k in desktops()[0]:raise RuntimeError('KWin retained a desktop')
         s['created'].remove(k);save(s)
     if s['images']:raise RuntimeError('Reconnect original displays and retry restore before removing the installation.')
+PANEL_STATE=BASE/'panel-visibility.json'
+
+def panel_modes():
+    script="""var out={}; panels().forEach(function(p){
+      if(p.location=="bottom" || p.location=="top")
+        out[String(p.id)]=p.hiding;
+    });print(JSON.stringify(out));"""
+    return json.loads(str(plasma().evaluateScript(script)).strip())
+
+def set_mode(pid,mode):
+    script="""var p=panelById(%d);if(p){p.hiding=%s;print(p.hiding);}"""%(int(pid),json.dumps(mode))
+    if str(plasma().evaluateScript(script)).strip()!=mode:
+        raise RuntimeError('Plasma rejected panel visibility')
+
+def single_bar():
+    saved=read_json(PANEL_STATE,{})
+    for pid,mode in panel_modes().items():
+        if mode not in ('none','dodgewindows','windowsgobelow'):continue
+        saved[pid]=mode
+        atomic(PANEL_STATE,json.dumps(saved))
+        set_mode(pid,'autohide')
+
+def restore_panels():
+    if not PANEL_STATE.exists():return
+    saved=json.loads(PANEL_STATE.read_text())
+    current=panel_modes()
+    for pid,mode in list(saved.items()):
+        if pid not in current:continue
+        if current[pid]=='autohide':set_mode(pid,mode)
+        del saved[pid]
+        atomic(PANEL_STATE,json.dumps(saved))
+    if saved:raise RuntimeError('Reconnect displays before restoring panel visibility')
+    PANEL_STATE.unlink(missing_ok=True)
+
 def main(args):
     op=args[0]
     if op=='doctor':
@@ -97,6 +131,8 @@ def main(args):
         monitors=screens()
         if not monitors:raise RuntimeError('No active Plasma desktops')
         print('Wallpaper interfaces accessible for',len(monitors),'desktop(s)')
+    elif op=='single':single_bar()
+    elif op=='panels':restore_panels()
     elif op=='state':print(json.dumps(active()))
     elif op=='switch':switch(int(args[1]))
     elif op=='five':ensure(5)

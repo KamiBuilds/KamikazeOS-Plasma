@@ -12,7 +12,7 @@ cmds=(dashboard walls terminal files study)
 [[ "$cfg" =~ ^/[a-zA-Z0-9._/\ -]+$ ]] || { echo "Unsupported configuration path";exit 1; }
 check(){
   local missing=0
-  for x in quickshell kitty zsh fastfetch krunner dolphin spectacle gdbus kreadconfig6 kwriteconfig6 playerctl nmcli bluetoothctl pactl btop duf ssh curl ip;do
+  for x in quickshell kitty zsh fastfetch krunner dolphin spectacle wl-copy gdbus kreadconfig6 kwriteconfig6 playerctl nmcli bluetoothctl pactl btop duf ssh curl ip;do
     command -v "$x" >/dev/null || { echo "Missing: $x";missing=1; }
   done
   python3 -c 'import dbus, tkinter, PIL, PyQt6.QtWidgets' || missing=1
@@ -39,7 +39,7 @@ done
 if [[ "$1" == --install ]];then
   source /etc/os-release
   [[ "$ID" == fedora ]] || { echo "Use --configs-only outside Fedora.";exit 1; }
-  sudo dnf install quickshell kitty zsh fastfetch python3-dbus python3-tkinter python3-pillow python3-pyqt6 playerctl pulseaudio-utils bluez nm-connection-editor btop duf openssh-clients spectacle iproute
+  sudo dnf install quickshell kitty zsh fastfetch python3-dbus python3-tkinter python3-pillow python3-pyqt6 playerctl pulseaudio-utils bluez nm-connection-editor btop duf openssh-clients spectacle wl-clipboard iproute
 fi
 check
 mkdir -p "$cfg" "$apps" "$(dirname "$link")" "$state" "$HOME/Wallpapers"
